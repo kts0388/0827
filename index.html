@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>부산형 통합돌봄 실시간 비식별 협업 플랫폼</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            DEFAULT: '#0F2C59',
+                            dark: '#0A1E3F',
+                            light: '#1E3E72',
+                        },
+                        silver: {
+                            DEFAULT: '#F5F5F5',
+                            dark: '#E2E8F0',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #F5F5F5;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-navy text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand & Title -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-white p-2 rounded-lg text-navy font-bold flex items-center justify-center w-9 h-9">
+                    <i class="fa-solid fa-hand-holding-heart text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-xs font-semibold bg-blue-500/30 text-blue-200 px-2 py-0.5 rounded border border-blue-400/30">부산형 통합돌봄</span>
+                        <span class="text-xs text-gray-300">비식별 실시간 협업 시스템</span>
+                    </div>
+                    <h1 class="text-lg font-bold tracking-tight">Eup-Myeon-Dong Care Collaboration Hub</h1>
+                </div>
+            </div>
+
+            <!-- Role Switcher & Controls -->
+            <div class="flex items-center space-x-4">
+                <div class="bg-navy-dark p-1 rounded-lg border border-slate-600 flex items-center text-xs">
+                    <button id="rolePublicBtn" onclick="setRole('public')" class="px-3 py-1.5 rounded-md font-medium transition-colors bg-white text-navy shadow-sm">
+                        <i class="fa-solid fa-building-columns mr-1"></i> 읍면동 전담창구
+                    </button>
+                    <button id="rolePrivateBtn" onclick="setRole('private')" class="px-3 py-1.5 rounded-md font-medium text-gray-300 hover:text-white transition-colors">
+                        <i class="fa-solid fa-hospital-user mr-1"></i> 민간 수행기관
+                    </button>
+                </div>
+
+                <button onclick="openNewModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs sm:text-sm px-3.5 py-2 rounded-md shadow-sm transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">비식별 의뢰서 작성</span>
+                </button>
+
+                <div class="relative">
+                    <span class="w-2.5 h-2.5 bg-green-400 border-2 border-navy rounded-full absolute top-0 right-0"></span>
+                    <i class="fa-regular fa-bell text-gray-300 text-lg cursor-pointer hover:text-white"></i>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Role Context Banner (Hero Area) -->
+        <div id="roleBanner" class="relative overflow-hidden bg-white border-l-4 border-navy rounded-r-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <!-- Soft Background Image Overlay -->
+            <div class="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none mix-blend-multiply" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGA-2cjNJP6izukvnpl07Gwywn9WhjJqnV92ysiIDjUA&s=10');"></div>
+
+            <div class="relative z-10 flex items-start space-x-3">
+                <div class="text-navy text-2xl mt-0.5" id="roleIcon">
+                    <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-gray-900 text-base" id="roleTitle">공공 전담창구 관점 (공무원 / 사례관리사)</h2>
+                    <p class="text-xs text-gray-600 mt-0.5" id="roleDesc">
+                        수기 공문 및 전화 연락 없이 표준화된 비식별 의뢰서를 발송하고, 관할 가구의 이행 상황을 칸반 보드로 한눈에 모니터링합니다.
+                    </p>
+                </div>
+            </div>
+            <div class="relative z-10 flex items-center space-x-2 text-xs bg-white/85 backdrop-blur-sm p-2.5 rounded-lg border border-slate-200/80 shadow-sm">
+                <i class="fa-solid fa-shield-halved text-emerald-600 text-base"></i>
+                <div>
+                    <span class="font-semibold text-gray-700">개인정보 안심 원칙 적용:</span>
+                    <span class="text-gray-500"> 주민번호/성명/상세주소 미저장 (관리코드 및 행정동 기준)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metric KPI Cards -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-gray-500">전체 의뢰 건수</p>
+                    <p class="text-2xl font-bold text-navy mt-1" id="statTotal">0</p>
+                    <p class="text-[11px] text-gray-400 mt-1"><i class="fa-solid fa-clock text-blue-500"></i> 이번 달 누적</p>
+                </div>
+                <div class="w-11 h-11 bg-blue-50 text-navy rounded-lg flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-file-lines"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-600">접수/배정 대기</p>
+                    <p class="text-2xl font-bold text-amber-600 mt-1" id="statPending">0</p>
+                    <p class="text-[11px] text-amber-600/80 mt-1"><i class="fa-solid fa-triangle-exclamation"></i> 신속 확인 필요</p>
+                </div>
+                <div class="w-11 h-11 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-blue-600">서비스 진행중</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-1" id="statInProgress">0</p>
+                    <p class="text-[11px] text-blue-500/80 mt-1"><i class="fa-solid fa-user-check"></i> 매니저 투입중</p>
+                </div>
+                <div class="w-11 h-11 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-truck-medical"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-emerald-600">제공 완료</p>
+                    <p class="text-2xl font-bold text-emerald-600 mt-1" id="statCompleted">0</p>
+                    <p class="text-[11px] text-emerald-600/80 mt-1"><i class="fa-solid fa-circle-check"></i> 결과보고 등록됨</p>
+                </div>
+                <div class="w-11 h-11 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center text-xl">
+                    <i class="fa-solid fa-check-double"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters & Search Bar -->
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row gap-3 justify-between items-center">
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <!-- Search -->
+                <div class="relative flex-1 sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-sm"></i>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="관리코드 (예: BS-2026...) 또는 행정동" class="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-navy focus:outline-none">
+                </div>
+
+                <!-- Care Type Filter -->
+                <select id="filterService" onchange="applyFilters()" class="text-xs sm:text-sm border border-gray-300 rounded-md py-1.5 px-3 focus:ring-2 focus:ring-navy focus:outline-none bg-white">
+                    <option value="">전체 핵심 사업군</option>
+                    <option value="식사지원">식사 지원</option>
+                    <option value="병원안심동행">병원 안심동행</option>
+                    <option value="퇴원환자 안심돌봄">퇴원환자 안심돌봄</option>
+                    <option value="주거환경개선">주거환경개선</option>
+                    <option value="방문재활/진료">방문재활/진료</option>
+                    <option value="일시재가">일시재가</option>
+                </select>
+
+                <!-- Dong Filter -->
+                <select id="filterDong" onchange="applyFilters()" class="text-xs sm:text-sm border border-gray-300 rounded-md py-1.5 px-3 focus:ring-2 focus:ring-navy focus:outline-none bg-white">
+                    <option value="">전체 행정동</option>
+                    <option value="초량3동">초량3동</option>
+                    <option value="범일2동">범일2동</option>
+                    <option value="부전1동">부전1동</option>
+                    <option value="감천1동">감천1동</option>
+                </select>
+            </div>
+
+            <div class="flex items-center space-x-2 w-full md:w-auto justify-end border-t md:border-t-0 pt-2 md:pt-0 border-slate-100">
+                <span class="text-xs text-gray-500 font-medium">보기 방식:</span>
+                <button id="viewKanbanBtn" onclick="switchView('kanban')" class="p-1.5 px-3 text-xs rounded border border-navy bg-navy text-white font-medium flex items-center space-x-1">
+                    <i class="fa-solid fa-table-columns"></i> <span>칸반 보드</span>
+                </button>
+                <button id="viewListBtn" onclick="switchView('list')" class="p-1.5 px-3 text-xs rounded border border-gray-300 bg-white text-gray-700 font-medium flex items-center space-x-1 hover:bg-slate-50">
+                    <i class="fa-solid fa-list"></i> <span>목록형</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Dynamic Content Area -->
+        <!-- 1. KANBAN VIEW -->
+        <section id="kanbanContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+            <!-- Column 1: 의뢰 접수대기 -->
+            <div class="bg-slate-200/70 rounded-xl p-3 border border-slate-300 flex flex-col max-h-[750px]">
+                <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-amber-500 px-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                        <h3 class="font-bold text-sm text-gray-800">의뢰 접수대기</h3>
+                    </div>
+                    <span id="count-pending" class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-pending" class="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-[150px]">
+                    <!-- Items rendered here -->
+                </div>
+            </div>
+
+            <!-- Column 2: 승인 및 매니저 배정 -->
+            <div class="bg-slate-200/70 rounded-xl p-3 border border-slate-300 flex flex-col max-h-[750px]">
+                <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-blue-500 px-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                        <h3 class="font-bold text-sm text-gray-800">승인 및 매니저 배정</h3>
+                    </div>
+                    <span id="count-assigned" class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-assigned" class="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-[150px]">
+                    <!-- Items rendered here -->
+                </div>
+            </div>
+
+            <!-- Column 3: 서비스 진행중 -->
+            <div class="bg-slate-200/70 rounded-xl p-3 border border-slate-300 flex flex-col max-h-[750px]">
+                <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-indigo-600 px-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+                        <h3 class="font-bold text-sm text-gray-800">서비스 진행중</h3>
+                    </div>
+                    <span id="count-in_progress" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-in_progress" class="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-[150px]">
+                    <!-- Items rendered here -->
+                </div>
+            </div>
+
+            <!-- Column 4: 서비스 완료/보고 -->
+            <div class="bg-slate-200/70 rounded-xl p-3 border border-slate-300 flex flex-col max-h-[750px]">
+                <div class="flex items-center justify-between pb-2 mb-3 border-b-2 border-emerald-500 px-1">
+                    <div class="flex items-center space-x-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h3 class="font-bold text-sm text-gray-800">서비스 완료/보고</h3>
+                    </div>
+                    <span id="count-completed" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-completed" class="space-y-3 overflow-y-auto custom-scrollbar flex-1 pr-1 min-h-[150px]">
+                    <!-- Items rendered here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. LIST VIEW (Hidden by default) -->
+        <section id="listContainer" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs sm:text-sm">
+                    <thead class="bg-slate-100 text-slate-700 border-b border-slate-200 uppercase font-semibold">
+                        <tr>
+                            <th class="p-3">관리 코드</th>
+                            <th class="p-3">거주 행정동</th>
+                            <th class="p-3">대상 정보</th>
+                            <th class="p-3">핵심 돌봄 서비스</th>
+                            <th class="p-3">지정 수행기관</th>
+                            <th class="p-3">진행 상태</th>
+                            <th class="p-3 text-right">작업</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listViewTableBody" class="divide-y divide-slate-200">
+                        <!-- Rendered by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-gray-500">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                <span class="font-bold text-navy">부산형 통합돌봄 협업 플랫폼</span> | 행정안전부 및 부산광역시 비식별 정보처리가이드라인 준수
+            </div>
+            <div>
+                데모 데이터 기반 저장소 (LocalStorage Sync Ready)
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: New Request Form -->
+    <div id="newRequestModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-navy text-white p-4 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-file-pen text-blue-300"></i>
+                    <h3 class="font-bold text-base">신규 비식별 의뢰서 작성</h3>
+                </div>
+                <button onclick="closeNewModal()" class="text-gray-300 hover:text-white text-lg">&times;</button>
+            </div>
+            <form id="newRequestForm" onsubmit="submitNewRequest(event)" class="p-5 overflow-y-auto space-y-4 custom-scrollbar text-sm">
+                <!-- Info Notice -->
+                <div class="bg-blue-50 border border-blue-200 text-blue-800 p-3 rounded-md text-xs flex items-start space-x-2">
+                    <i class="fa-solid fa-info-circle mt-0.5 text-blue-600"></i>
+                    <span>주민등록번호, 전체 실명, 상세주소는 입력하지 마십시오. 시스템에서 자동 생성된 관리코드로 비식별화됩니다.</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-gray-700 text-xs mb-1">관할 행정동 *</label>
+                        <select id="inputDong" required class="w-full border border-gray-300 rounded p-2 text-xs focus:ring-2 focus:ring-navy focus:outline-none">
+                            <option value="초량3동">초량3동</option>
+                            <option value="범일2동">범일2동</option>
+                            <option value="부전1동">부전1동</option>
+                            <option value="감천1동">감천1동</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-700 text-xs mb-1">성별 / 출생연도 *</label>
+                        <div class="flex space-x-2">
+                            <select id="inputGender" class="w-1/2 border border-gray-300 rounded p-2 text-xs">
+                                <option value="남">남성</option>
+                                <option value="여">여성</option>
+                            </select>
+                            <input type="number" id="inputBirthYear" placeholder="예: 1948" min="1910" max="2026" required class="w-1/2 border border-gray-300 rounded p-2 text-xs">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 text-xs mb-1">부산형 통합돌봄 핵심 서비스 선택 *</label>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="식사지원" class="text-navy rounded focus:ring-navy">
+                            <span>식사 지원</span>
+                        </label>
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="병원안심동행" class="text-navy rounded focus:ring-navy">
+                            <span>병원 안심동행</span>
+                        </label>
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="퇴원환자 안심돌봄" class="text-navy rounded focus:ring-navy">
+                            <span>퇴원환자 안심돌봄</span>
+                        </label>
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="주거환경개선" class="text-navy rounded focus:ring-navy">
+                            <span>주거환경개선</span>
+                        </label>
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="방문재활/진료" class="text-navy rounded focus:ring-navy">
+                            <span>방문재활/진료</span>
+                        </label>
+                        <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded border border-slate-200 cursor-pointer">
+                            <input type="checkbox" name="service" value="일시재가" class="text-navy rounded focus:ring-navy">
+                            <span>일시재가</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 text-xs mb-1">지정 민간 수행기관 *</label>
+                    <select id="inputProvider" required class="w-full border border-gray-300 rounded p-2 text-xs focus:ring-2 focus:ring-navy">
+                        <option value="동구 종합사회복지관">동구 종합사회복지관</option>
+                        <option value="부산 자활센터 연합">부산 자활센터 연합</option>
+                        <option value="부산 교통약자 이동지원센터">부산 교통약자 이동지원센터</option>
+                        <option value="부산 의료원 돌봄팀">부산 의료원 돌봄팀</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 text-xs mb-1">비식별 특이사항 (태그 선택)</label>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <label class="inline-flex items-center space-x-1 border px-2 py-1 rounded bg-slate-100 cursor-pointer">
+                            <input type="checkbox" value="휠체어 이용" class="tag-check"> <span>휠체어 이용</span>
+                        </label>
+                        <label class="inline-flex items-center space-x-1 border px-2 py-1 rounded bg-slate-100 cursor-pointer">
+                            <input type="checkbox" value="독거 가구" class="tag-check"> <span>독거 가구</span>
+                        </label>
+                        <label class="inline-flex items-center space-x-1 border px-2 py-1 rounded bg-slate-100 cursor-pointer">
+                            <input type="checkbox" value="와상 상태" class="tag-check"> <span>와상 상태</span>
+                        </label>
+                        <label class="inline-flex items-center space-x-1 border px-2 py-1 rounded bg-slate-100 cursor-pointer">
+                            <input type="checkbox" value="엘리베이터 없음" class="tag-check"> <span>엘리베이터 없음</span>
+                        </label>
+                        <label class="inline-flex items-center space-x-1 border px-2 py-1 rounded bg-slate-100 cursor-pointer">
+                            <input type="checkbox" value="투석 환자" class="tag-check"> <span>투석 환자</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-gray-700 text-xs mb-1">요청 메모 (선택)</label>
+                    <textarea id="inputMemo" rows="2" placeholder="전달 사항을 간단히 작성해주세요." class="w-full border border-gray-300 rounded p-2 text-xs focus:ring-2 focus:ring-navy"></textarea>
+                </div>
+
+                <div class="pt-3 border-t flex justify-end space-x-2">
+                    <button type="button" onclick="closeNewModal()" class="px-4 py-2 border rounded-md text-xs text-gray-600 hover:bg-slate-100">취소</button>
+                    <button type="submit" class="px-4 py-2 bg-navy text-white rounded-md text-xs font-semibold hover:bg-navy-light shadow">의뢰서 즉시 전송</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Detail & Status Action Modal -->
+    <div id="detailModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col">
+            <div class="bg-navy text-white p-4 flex items-center justify-between">
+                <div>
+                    <span id="modalCode" class="text-xs bg-blue-500/40 px-2 py-0.5 rounded font-mono text-blue-200">BS-2026-XXXX</span>
+                    <h3 id="modalTitle" class="font-bold text-base mt-1">상세 의뢰 내역 및 이행 처리</h3>
+                </div>
+                <button onclick="closeDetailModal()" class="text-gray-300 hover:text-white text-lg">&times;</button>
+            </div>
+            
+            <div class="p-5 space-y-4 text-xs sm:text-sm overflow-y-auto max-h-[80vh]">
+                <!-- Target Brief -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <div class="text-xs text-gray-500">행정동 및 대상</div>
+                        <div class="font-bold text-gray-800 text-sm" id="modalTarget">초량3동 (1948년생 / 남)</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-500">수행기관</div>
+                        <div class="font-semibold text-navy" id="modalProvider">동구 종합사회복지관</div>
+                    </div>
+                </div>
+
+                <!-- Care Items & Tags -->
+                <div>
+                    <div class="text-xs font-semibold text-gray-500 mb-1">신청 서비스</div>
+                    <div id="modalServices" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-semibold text-gray-500 mb-1">비식별 특이사항 태그</div>
+                    <div id="modalTags" class="flex flex-wrap gap-1"></div>
+                </div>
+
+                <div class="border-t pt-3">
+                    <div class="text-xs font-semibold text-gray-500 mb-1">의뢰 메모</div>
+                    <div id="modalMemo" class="text-gray-700 bg-gray-50 p-2.5 rounded border border-gray-200 min-h-[40px] text-xs"></div>
+                </div>
+
+                <!-- Provider Action Box -->
+                <div class="border-t pt-4 bg-blue-50/50 p-3 rounded-lg border border-blue-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-navy flex items-center">
+                            <i class="fa-solid fa-pen-to-square mr-1.5"></i> 민간 기관 이행 상태 업데이트
+                        </span>
+                        <span id="modalCurrentStatusBadge" class="text-xs px-2 py-0.5 rounded font-bold">대기</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">담당 매니저 배정</label>
+                            <input type="text" id="actionManager" placeholder="예: 김돌봄 매니저" class="w-full border rounded p-1.5 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">방문/제공 예정일</label>
+                            <input type="date" id="actionDate" class="w-full border rounded p-1.5 text-xs">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">상태 변경</label>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="changeStatus('assigned')" class="py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-xs font-semibold">1. 승인/배정</button>
+                            <button type="button" onclick="changeStatus('in_progress')" class="py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded text-xs font-semibold">2. 진행중</button>
+                            <button type="button" onclick="changeStatus('completed')" class="py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded text-xs font-semibold">3. 서비스 완료</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-600 mb-1">이행 완료 로그 및 비고</label>
+                        <input type="text" id="actionLog" placeholder="예: 영양식 전달 완료 및 건강 상태 확인" class="w-full border rounded p-1.5 text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border-t flex justify-between items-center">
+                <button onclick="deleteCard()" class="text-red-500 hover:text-red-700 text-xs flex items-center px-2 py-1">
+                    <i class="fa-solid fa-trash mr-1"></i> 삭제
+                </button>
+                <div class="space-x-2">
+                    <button onclick="saveDetailChanges()" class="px-4 py-1.5 bg-navy text-white rounded text-xs font-semibold hover:bg-navy-light">상태 저장</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Initial Sample Data for Busan Integrated Care
+        const defaultData = [
+            {
+                id: 'BS-2026-0826-01',
+                dong: '초량3동',
+                gender: '남',
+                birthYear: '1948',
+                services: ['식사지원', '병원안심동행'],
+                provider: '동구 종합사회복지관',
+                tags: ['휠체어 이용', '독거 가구'],
+                memo: '주 2회 영양식 전달 및 거동 불편으로 병원 안심동행 서비스 동시 요청',
+                status: 'pending', // pending, assigned, in_progress, completed
+                manager: '',
+                visitDate: '',
+                log: '',
+                createdAt: '2026-08-26 09:30'
+            },
+            {
+                id: 'BS-2026-0826-02',
+                dong: '범일2동',
+                gender: '여',
+                birthYear: '1952',
+                services: ['퇴원환자 안심돌봄', '방문재활/진료'],
+                provider: '부산 의료원 돌봄팀',
+                tags: ['와상 상태', '투석 환자'],
+                memo: '고관절 수술 후 퇴원 가구. 초기 방문 재활 및 일상생활 밀착 수발 요구',
+                status: 'assigned',
+                manager: '이영희 매니저',
+                visitDate: '2026-08-27',
+                log: '사전 전화 상담 완료, 27일 10시 최초 방문 예정',
+                createdAt: '2026-08-26 10:15'
+            },
+            {
+                id: 'BS-2026-0825-05',
+                dong: '부전1동',
+                gender: '남',
+                birthYear: '1941',
+                services: ['주거환경개선'],
+                provider: '부산 자활센터 연합',
+                tags: ['독거 가구', '엘리베이터 없음'],
+                memo: '낙상 방지용 안전바 설치 및 주거 방역 지원',
+                status: 'in_progress',
+                manager: '박철수 자활팀장',
+                visitDate: '2026-08-26',
+                log: '안전 손잡이 2개소 설치 작업 진행중',
+                createdAt: '2026-08-25 14:20'
+            },
+            {
+                id: 'BS-2026-0824-03',
+                dong: '감천1동',
+                gender: '여',
+                birthYear: '1939',
+                services: ['일시재가', '식사지원'],
+                provider: '동구 종합사회복지관',
+                tags: ['독거 가구'],
+                memo: '급성 가벼운 질환으로 일주일간 일시재가 수발 지원',
+                status: 'completed',
+                manager: '최돌봄 요양보호사',
+                visitDate: '2026-08-25',
+                log: '5일간 가사지원 및 식사수발 서비스 정상 완료됨',
+                createdAt: '2026-08-24 11:00'
+            }
+        ];
+
+        let state = {
+            role: 'public', // 'public' | 'private'
+            items: [],
+            activeView: 'kanban', // 'kanban' | 'list'
+            selectedItemId: null
+        };
+
+        // Load / Initialize
+        window.addEventListener('DOMContentLoaded', () => {
+            const stored = localStorage.getItem('busan_care_items');
+            if (stored) {
+                try {
+                    state.items = JSON.parse(stored);
+                } catch(e) {
+                    state.items = defaultData;
+                }
+            } else {
+                state.items = defaultData;
+                saveData();
+            }
+            render();
+        });
+
+        function saveData() {
+            localStorage.setItem('busan_care_items', JSON.stringify(state.items));
+        }
+
+        function setRole(role) {
+            state.role = role;
+            const publicBtn = document.getElementById('rolePublicBtn');
+            const privateBtn = document.getElementById('rolePrivateBtn');
+            const bannerIcon = document.getElementById('roleIcon');
+            const bannerTitle = document.getElementById('roleTitle');
+            const bannerDesc = document.getElementById('roleDesc');
+
+            if (role === 'public') {
+                publicBtn.className = 'px-3 py-1.5 rounded-md font-medium transition-colors bg-white text-navy shadow-sm';
+                privateBtn.className = 'px-3 py-1.5 rounded-md font-medium text-gray-300 hover:text-white transition-colors';
+                bannerIcon.innerHTML = `<i class="fa-solid fa-building-columns"></i>`;
+                bannerTitle.textContent = '공공 전담창구 관점 (공무원 / 사례관리사)';
+                bannerDesc.textContent = '수기 공문 및 전화 연락 없이 표준화된 비식별 의뢰서를 발송하고, 관할 가구의 이행 상황을 칸반 보드로 한눈에 모니터링합니다.';
+            } else {
+                privateBtn.className = 'px-3 py-1.5 rounded-md font-medium transition-colors bg-white text-navy shadow-sm';
+                publicBtn.className = 'px-3 py-1.5 rounded-md font-medium text-gray-300 hover:text-white transition-colors';
+                bannerIcon.innerHTML = `<i class="fa-solid fa-hospital-user text-blue-600"></i>`;
+                bannerTitle.textContent = '민간 수행기관 관점 (복지관, 자활센터, 이동지원센터 등)';
+                bannerDesc.textContent = '접수된 의뢰의 승인·반려, 담당 매니저 배정, 방문 일정, 제공 완료 로그를 간편하게 업데이트하여 공공에 실시간 공유합니다.';
+            }
+            render();
+        }
+
+        function switchView(view) {
+            state.activeView = view;
+            const kanbanC = document.getElementById('kanbanContainer');
+            const listC = document.getElementById('listContainer');
+            const btnK = document.getElementById('viewKanbanBtn');
+            const btnL = document.getElementById('viewListBtn');
+
+            if (view === 'kanban') {
+                kanbanC.classList.remove('hidden');
+                listC.classList.add('hidden');
+                btnK.className = 'p-1.5 px-3 text-xs rounded border border-navy bg-navy text-white font-medium flex items-center space-x-1';
+                btnL.className = 'p-1.5 px-3 text-xs rounded border border-gray-300 bg-white text-gray-700 font-medium flex items-center space-x-1 hover:bg-slate-50';
+            } else {
+                kanbanC.classList.add('hidden');
+                listC.classList.remove('hidden');
+                btnL.className = 'p-1.5 px-3 text-xs rounded border border-navy bg-navy text-white font-medium flex items-center space-x-1';
+                btnK.className = 'p-1.5 px-3 text-xs rounded border border-gray-300 bg-white text-gray-700 font-medium flex items-center space-x-1 hover:bg-slate-50';
+            }
+            render();
+        }
+
+        function getFilteredItems() {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const serviceFilter = document.getElementById('filterService').value;
+            const dongFilter = document.getElementById('filterDong').value;
+
+            return state.items.filter(item => {
+                const matchQ = !q || item.id.toLowerCase().includes(q) || item.dong.toLowerCase().includes(q);
+                const matchS = !serviceFilter || item.services.includes(serviceFilter);
+                const matchD = !dongFilter || item.dong === dongFilter;
+                return matchQ && matchS && matchD;
+            });
+        }
+
+        function applyFilters() {
+            render();
+        }
+
+        function render() {
+            const filtered = getFilteredItems();
+
+            // Update Statistics
+            document.getElementById('statTotal').textContent = state.items.length;
+            document.getElementById('statPending').textContent = state.items.filter(i => i.status === 'pending').length;
+            document.getElementById('statInProgress').textContent = state.items.filter(i => i.status === 'assigned' || i.status === 'in_progress').length;
+            document.getElementById('statCompleted').textContent = state.items.filter(i => i.status === 'completed').length;
+
+            if (state.activeView === 'kanban') {
+                renderKanban(filtered);
+            } else {
+                renderList(filtered);
+            }
+        }
+
+        function renderKanban(items) {
+            const cols = {
+                pending: document.getElementById('col-pending'),
+                assigned: document.getElementById('col-assigned'),
+                in_progress: document.getElementById('col-in_progress'),
+                completed: document.getElementById('col-completed')
+            };
+
+            const counts = { pending: 0, assigned: 0, in_progress: 0, completed: 0 };
+
+            // Clear
+            Object.values(cols).forEach(col => col.innerHTML = '');
+
+            items.forEach(item => {
+                counts[item.status]++;
+                const card = createCardHtml(item);
+                if (cols[item.status]) {
+                    cols[item.status].appendChild(card);
+                }
+            });
+
+            // Update counters
+            document.getElementById('count-pending').textContent = counts.pending;
+            document.getElementById('count-assigned').textContent = counts.assigned;
+            document.getElementById('count-in_progress').textContent = counts.in_progress;
+            document.getElementById('count-completed').textContent = counts.completed;
+        }
+
+        function createCardHtml(item) {
+            const card = document.createElement('div');
+            card.className = 'bg-white rounded-lg p-3.5 shadow-sm border border-slate-200 hover:shadow-md transition cursor-pointer flex flex-col justify-between space-y-2.5';
+            card.onclick = () => openDetailModal(item.id);
+
+            const statusBadges = {
+                pending: '<span class="bg-amber-100 text-amber-800 text-[10px] px-2 py-0.5 rounded font-bold">접수 대기</span>',
+                assigned: '<span class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded font-bold">승인/배정</span>',
+                in_progress: '<span class="bg-indigo-100 text-indigo-800 text-[10px] px-2 py-0.5 rounded font-bold">진행중</span>',
+                completed: '<span class="bg-emerald-100 text-emerald-800 text-[10px] px-2 py-0.5 rounded font-bold">완료</span>'
+            };
+
+            const servicesHtml = item.services.map(s => 
+                `<span class="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.5 rounded border border-slate-200">${s}</span>`
+            ).join(' ');
+
+            const tagsHtml = item.tags.map(t => 
+                `<span class="text-[10px] text-gray-500 bg-gray-50 px-1 py-0.5 rounded border">#${t}</span>`
+            ).join(' ');
+
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono text-[11px] font-bold text-navy">${item.id}</span>
+                        ${statusBadges[item.status]}
+                    </div>
+                    <div class="mt-1 flex items-center justify-between">
+                        <span class="font-bold text-gray-800 text-xs sm:text-sm">${item.dong} <span class="text-xs font-normal text-gray-500">(${item.birthYear}년생/${item.gender})</span></span>
+                    </div>
+                    <div class="flex flex-wrap gap-1 mt-2">
+                        ${servicesHtml}
+                    </div>
+                </div>
+
+                ${tagsHtml ? `<div class="flex flex-wrap gap-1 pt-1 border-t border-slate-100">${tagsHtml}</div>` : ''}
+
+                <div class="pt-2 border-t border-slate-100 text-[11px] text-gray-500 flex justify-between items-center">
+                    <span class="truncate max-w-[140px]"><i class="fa-solid fa-building text-slate-400 mr-1"></i>${item.provider}</span>
+                    ${item.manager ? `<span class="text-blue-600 font-medium">${item.manager}</span>` : '<span class="text-amber-600">미배정</span>'}
+                </div>
+            `;
+            return card;
+        }
+
+        function renderList(items) {
+            const tbody = document.getElementById('listViewTableBody');
+            tbody.innerHTML = '';
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-gray-400">조건에 일치하는 비식별 의뢰 건이 없습니다.</td></tr>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+
+                const statusBadges = {
+                    pending: '<span class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded font-bold">접수대기</span>',
+                    assigned: '<span class="bg-blue-100 text-blue-800 text-xs px-2 py-0.5 rounded font-bold">승인/배정</span>',
+                    in_progress: '<span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-0.5 rounded font-bold">진행중</span>',
+                    completed: '<span class="bg-emerald-100 text-emerald-800 text-xs px-2 py-0.5 rounded font-bold">완료</span>'
+                };
+
+                tr.innerHTML = `
+                    <td class="p-3 font-mono font-bold text-navy">${item.id}</td>
+                    <td class="p-3 font-medium">${item.dong}</td>
+                    <td class="p-3 text-gray-600">${item.birthYear}년생 (${item.gender})</td>
+                    <td class="p-3">
+                        <div class="flex flex-wrap gap-1">
+                            ${item.services.map(s => `<span class="bg-slate-100 text-slate-700 text-xs px-1.5 py-0.5 rounded border border-slate-200">${s}</span>`).join('')}
+                        </div>
+                    </td>
+                    <td class="p-3 text-gray-700">${item.provider}</td>
+                    <td class="p-3">${statusBadges[item.status]}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="openDetailModal('${item.id}')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-gray-700 rounded text-xs font-semibold">
+                            상세/이행
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Modal Controls
+        function openNewModal() {
+            document.getElementById('newRequestModal').classList.remove('hidden');
+        }
+
+        function closeNewModal() {
+            document.getElementById('newRequestModal').classList.add('hidden');
+            document.getElementById('newRequestForm').reset();
+        }
+
+        function submitNewRequest(e) {
+            e.preventDefault();
+            const dong = document.getElementById('inputDong').value;
+            const gender = document.getElementById('inputGender').value;
+            const birthYear = document.getElementById('inputBirthYear').value;
+            const provider = document.getElementById('inputProvider').value;
+            const memo = document.getElementById('inputMemo').value;
+
+            const serviceBoxes = document.querySelectorAll('input[name="service"]:checked');
+            const services = Array.from(serviceBoxes).map(cb => cb.value);
+
+            if (services.length === 0) {
+                alert('최소 하나 이상의 핵심 돌봄 서비스를 선택해주세요.');
+                return;
+            }
+
+            const tagBoxes = document.querySelectorAll('.tag-check:checked');
+            const tags = Array.from(tagBoxes).map(cb => cb.value);
+
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0,10).replace(/-/g, '');
+            const randomNum = Math.floor(Math.random() * 89 + 10);
+            const generatedCode = `BS-2026-${dateStr.slice(4)}-${randomNum}`;
+
+            const newItem = {
+                id: generatedCode,
+                dong,
+                gender,
+                birthYear,
+                services,
+                provider,
+                tags,
+                memo,
+                status: 'pending',
+                manager: '',
+                visitDate: '',
+                log: '',
+                createdAt: now.toLocaleString('ko-KR')
+            };
+
+            state.items.unshift(newItem);
+            saveData();
+            closeNewModal();
+            render();
+        }
+
+        function openDetailModal(id) {
+            state.selectedItemId = id;
+            const item = state.items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('modalCode').textContent = item.id;
+            document.getElementById('modalTarget').textContent = `${item.dong} (${item.birthYear}년생 / ${item.gender})`;
+            document.getElementById('modalProvider').textContent = item.provider;
+            document.getElementById('modalMemo').textContent = item.memo || '특이 메모 없음';
+
+            const servicesDiv = document.getElementById('modalServices');
+            servicesDiv.innerHTML = item.services.map(s => `<span class="bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded text-xs font-semibold">${s}</span>`).join('');
+
+            const tagsDiv = document.getElementById('modalTags');
+            tagsDiv.innerHTML = item.tags.length > 0 
+                ? item.tags.map(t => `<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded text-xs border">#${t}</span>`).join('')
+                : '<span class="text-gray-400 text-xs">특이사항 태그 없음</span>';
+
+            // Populate form
+            document.getElementById('actionManager').value = item.manager || '';
+            document.getElementById('actionDate').value = item.visitDate || '';
+            document.getElementById('actionLog').value = item.log || '';
+
+            updateModalStatusBadge(item.status);
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+            state.selectedItemId = null;
+        }
+
+        function updateModalStatusBadge(status) {
+            const badge = document.getElementById('modalCurrentStatusBadge');
+            const maps = {
+                pending: { text: '접수 대기', class: 'bg-amber-100 text-amber-800' },
+                assigned: { text: '승인/배정완료', class: 'bg-blue-100 text-blue-800' },
+                in_progress: { text: '서비스 진행중', class: 'bg-indigo-100 text-indigo-800' },
+                completed: { text: '제공 완료', class: 'bg-emerald-100 text-emerald-800' }
+            };
+            badge.textContent = maps[status].text;
+            badge.className = `text-xs px-2.5 py-1 rounded font-bold ${maps[status].class}`;
+        }
+
+        function changeStatus(newStatus) {
+            if (!state.selectedItemId) return;
+            const item = state.items.find(i => i.id === state.selectedItemId);
+            if (item) {
+                item.status = newStatus;
+                updateModalStatusBadge(newStatus);
+            }
+        }
+
+        function saveDetailChanges() {
+            if (!state.selectedItemId) return;
+            const item = state.items.find(i => i.id === state.selectedItemId);
+            if (item) {
+                item.manager = document.getElementById('actionManager').value.trim();
+                item.visitDate = document.getElementById('actionDate').value;
+                item.log = document.getElementById('actionLog').value.trim();
+
+                saveData();
+                closeDetailModal();
+                render();
+            }
+        }
+
+        function deleteCard() {
+            if (!state.selectedItemId) return;
+            if (confirm('해당 비식별 의뢰 건을 정말 삭제하시겠습니까?')) {
+                state.items = state.items.filter(i => i.id !== state.selectedItemId);
+                saveData();
+                closeDetailModal();
+                render();
+            }
+        }
+    </script>
+</body>
+</html>
